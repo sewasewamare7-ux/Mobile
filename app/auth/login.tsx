@@ -1,0 +1,387 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  ActivityIndicator,
+  Dimensions,
+} from 'react-native';
+import { router } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
+import { Eye, EyeOff, Mail, Lock, ArrowRight } from 'lucide-react-native';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const IS_WIDE = SCREEN_WIDTH >= 768;
+
+type Lang = 'en' | 'am';
+
+const copy: Record<Lang, Record<string, string>> = {
+  en: {
+    tagline1: 'Save together.',
+    tagline2: 'Win fair turns.',
+    desc: 'Digital Equb circles with live witnessed draws, transparent rotation, and tiered identity verification — built for Ethiopian and diaspora communities.',
+    stat1: '12,400+',
+    stat1Label: 'Active members',
+    stat2: 'ETB 38M',
+    stat2Label: 'Circulated safely',
+    heading: 'Welcome back',
+    subheading: 'Sign in to your Lakeview Digital Equb account.',
+    email: 'Email address',
+    emailPlaceholder: 'you@example.com',
+    password: 'Password',
+    passwordPlaceholder: 'Enter your password',
+    forgot: 'Forgot password?',
+    cta: 'Sign in',
+    registerPrompt: "Don't have an account?",
+    registerLink: 'Create one',
+    errorEmpty: 'Please enter your email and password.',
+    errorAuth: 'Invalid credentials. Please try again.',
+  },
+  am: {
+    tagline1: 'አብሮ ቆጥቡ።',
+    tagline2: 'ፍትሃዊ ዕጣ ይሳለሙ።',
+    desc: 'በቀጥታ ምስክር ዕጣ፣ ግልጽ ሽክርክሪት፣ እና ደረጃ ያለው ማንነት ማረጋገጫ — ለኢትዮጵያውያን እና ዳያስፖራ ማህበረሰብ።',
+    stat1: '12,400+',
+    stat1Label: 'ንቁ አባላት',
+    stat2: 'ETB 38M',
+    stat2Label: 'ያለ ችግር ዞሯል',
+    heading: 'እንኳን ተመለሱ',
+    subheading: 'ወደ Lakeview Digital Equb መለያዎ ይግቡ።',
+    email: 'ኢሜይል',
+    emailPlaceholder: 'you@example.com',
+    password: 'የይለፊያ ቃል',
+    passwordPlaceholder: 'የይለፊያ ቃሉን ያስገቡ',
+    forgot: 'የይለፊያ ቃል ረሱ?',
+    cta: 'ግባ',
+    registerPrompt: 'መለያ የለዎትም?',
+    registerLink: 'ይፍጠሩ',
+    errorEmpty: 'እባክዎ ኢሜይልና የይለፊያ ቃል ያስገቡ።',
+    errorAuth: 'የተሳሳተ መረጃ። እንደገና ይሞክሩ።',
+  },
+};
+
+export default function LoginScreen() {
+  const { signIn } = useAuth();
+  const [lang, setLang] = useState<Lang>('en');
+  const c = copy[lang];
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      setError(c.errorEmpty);
+      return;
+    }
+    setError(null);
+    setIsSubmitting(true);
+    const result = await signIn(email.trim(), password);
+    setIsSubmitting(false);
+    if (result.error) {
+      setError(c.errorAuth);
+    } else {
+      router.replace('/');
+    }
+  };
+
+  const LangToggle = ({ style }: { style?: any }) => (
+    <View style={[S.langWrap, style]}>
+      <TouchableOpacity
+        style={[S.langPill, lang === 'en' && S.langPillActive]}
+        onPress={() => setLang('en')}
+      >
+        <Text style={[S.langPillText, lang === 'en' && S.langPillTextActive]}>EN</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[S.langPill, lang === 'am' && S.langPillActive]}
+        onPress={() => setLang('am')}
+      >
+        <Text style={[S.langPillText, lang === 'am' && S.langPillTextActive]}>አማ</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const BrandSide = () => (
+    <View style={S.brandSide}>
+      <View style={S.brandContent}>
+        <View style={S.logoBox}>
+          <Text style={S.logoLetter}>E</Text>
+        </View>
+        <Text style={S.headline1}>{c.tagline1}</Text>
+        <Text style={S.headline2}>{c.tagline2}</Text>
+        <Text style={S.brandBody}>{c.desc}</Text>
+        <View style={S.statsRow}>
+          <View>
+            <Text style={S.statNum}>{c.stat1}</Text>
+            <Text style={S.statLbl}>{c.stat1Label}</Text>
+          </View>
+          <View>
+            <Text style={S.statNum}>{c.stat2}</Text>
+            <Text style={S.statLbl}>{c.stat2Label}</Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
+  const FormCard = () => (
+    <View style={S.card}>
+      <Text style={S.cardHeading}>{c.heading}</Text>
+      <Text style={S.cardSub}>{c.subheading}</Text>
+
+      {error ? (
+        <View style={S.errorBanner}>
+          <Text style={S.errorText}>{error}</Text>
+        </View>
+      ) : null}
+
+      {/* Email */}
+      <View style={S.fieldWrap}>
+        <Text style={S.fieldLabel}>{c.email}</Text>
+        <View style={S.inputBox}>
+          <Mail size={15} color="#9CA3AF" strokeWidth={1.5} />
+          <TextInput
+            style={S.inp}
+            placeholder={c.emailPlaceholder}
+            placeholderTextColor="#9CA3AF"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+        </View>
+      </View>
+
+      {/* Password */}
+      <View style={S.fieldWrap}>
+        <View style={S.fieldLabelRow}>
+          <Text style={S.fieldLabel}>{c.password}</Text>
+          <TouchableOpacity>
+            <Text style={S.forgotLink}>{c.forgot}</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={S.inputBox}>
+          <Lock size={15} color="#9CA3AF" strokeWidth={1.5} />
+          <TextInput
+            style={[S.inp, { flex: 1 }]}
+            placeholder={c.passwordPlaceholder}
+            placeholderTextColor="#9CA3AF"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoComplete="password"
+          />
+          <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={S.eyeBtn}>
+            {showPassword
+              ? <EyeOff size={15} color="#9CA3AF" strokeWidth={1.5} />
+              : <Eye size={15} color="#9CA3AF" strokeWidth={1.5} />}
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* CTA */}
+      <TouchableOpacity
+        style={[S.cta, isSubmitting && S.ctaDisabled]}
+        onPress={handleLogin}
+        disabled={isSubmitting}
+        activeOpacity={0.88}
+      >
+        {isSubmitting ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <>
+            <Text style={S.ctaText}>{c.cta}</Text>
+            <ArrowRight size={17} color="#fff" strokeWidth={2.5} style={{ marginLeft: 8 }} />
+          </>
+        )}
+      </TouchableOpacity>
+
+      <View style={S.registerRow}>
+        <Text style={S.registerPrompt}>{c.registerPrompt} </Text>
+        <TouchableOpacity onPress={() => router.replace('/auth/register')}>
+          <Text style={S.registerLink}>{c.registerLink}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  if (IS_WIDE) {
+    return (
+      <View style={S.wideRoot}>
+        <LangToggle style={S.langFixed} />
+        <BrandSide />
+        <ScrollView
+          style={S.wideRight}
+          contentContainerStyle={S.wideRightContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <FormCard />
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={S.mobileRoot}>
+      <LangToggle style={S.langMobile} />
+      <View style={S.mobileHero}>
+        <View style={S.logoBox}>
+          <Text style={S.logoLetter}>E</Text>
+        </View>
+        <Text style={S.headline1}>{c.tagline1}</Text>
+        <Text style={S.headline2}>{c.tagline2}</Text>
+        <Text style={S.heroDes}>{c.desc}</Text>
+      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView
+          style={S.mobileScroll}
+          contentContainerStyle={S.mobileScrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <FormCard />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const NAVY = '#0B1828';
+const GREEN = '#16A34A';
+const AMBER = '#F59E0B';
+
+const S = StyleSheet.create({
+  // Wide
+  wideRoot: { flex: 1, flexDirection: 'row', backgroundColor: NAVY },
+  langFixed: { position: 'absolute', top: 20, right: 24, zIndex: 50 },
+  brandSide: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 52,
+    paddingVertical: 48,
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255,255,255,0.07)',
+  },
+  brandContent: { maxWidth: 420 },
+  wideRight: { width: 480, maxWidth: 520 },
+  wideRightContent: { flexGrow: 1, justifyContent: 'center', padding: 32 },
+
+  // Mobile
+  mobileRoot: { flex: 1, backgroundColor: NAVY },
+  langMobile: { position: 'absolute', top: 16, right: 16, zIndex: 50 },
+  mobileHero: { paddingHorizontal: 24, paddingTop: 52, paddingBottom: 24 },
+  heroDes: { fontSize: 13, lineHeight: 20, color: 'rgba(255,255,255,0.5)', marginTop: 10 },
+  mobileScroll: { flex: 1 },
+  mobileScrollContent: { paddingHorizontal: 16, paddingBottom: 48 },
+
+  // Lang toggle
+  langWrap: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 999,
+    padding: 3,
+    gap: 2,
+  },
+  langPill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
+  langPillActive: { backgroundColor: AMBER },
+  langPillText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.65)' },
+  langPillTextActive: { color: '#fff' },
+
+  // Brand
+  logoBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 13,
+    backgroundColor: GREEN,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+    shadowColor: '#22C55E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    elevation: 8,
+  },
+  logoLetter: { fontSize: 26, fontWeight: '800', color: '#fff', letterSpacing: -0.5 },
+  headline1: { fontSize: 34, fontWeight: '800', color: '#fff', letterSpacing: -1, lineHeight: 42 },
+  headline2: { fontSize: 34, fontWeight: '800', color: AMBER, letterSpacing: -1, lineHeight: 42, marginBottom: 18 },
+  brandBody: { fontSize: 14, lineHeight: 22, color: 'rgba(255,255,255,0.52)', marginBottom: 36, maxWidth: 380 },
+  statsRow: { flexDirection: 'row', gap: 44 },
+  statNum: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.5 },
+  statLbl: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontWeight: '500', marginTop: 2 },
+
+  // Card
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 28,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.22,
+    shadowRadius: 40,
+    elevation: 20,
+  },
+  cardHeading: { fontSize: 24, fontWeight: '800', color: '#111827', letterSpacing: -0.5, marginBottom: 6 },
+  cardSub: { fontSize: 13, color: '#6B7280', lineHeight: 20, marginBottom: 24 },
+  errorBanner: { backgroundColor: '#FEF2F2', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 16 },
+  errorText: { fontSize: 13, color: '#EF4444', fontWeight: '500' },
+
+  // Fields
+  fieldWrap: { marginBottom: 16 },
+  fieldLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: '#374151' },
+  forgotLink: { fontSize: 12, color: GREEN, fontWeight: '600' },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 11,
+    backgroundColor: '#F9FAFB',
+    height: 46,
+    paddingHorizontal: 14,
+  },
+  inp: {
+    flex: 1,
+    fontSize: 15,
+    color: '#111827',
+    height: 46,
+    outlineStyle: 'none',
+  } as any,
+  eyeBtn: { padding: 3 },
+
+  // CTA
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: GREEN,
+    borderRadius: 12,
+    height: 52,
+    marginTop: 8,
+    marginBottom: 20,
+    shadowColor: GREEN,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.32,
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  ctaDisabled: { backgroundColor: '#9CA3AF', shadowOpacity: 0 },
+  ctaText: { fontSize: 16, fontWeight: '700', color: '#fff', letterSpacing: -0.2 },
+
+  // Register row
+  registerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  registerPrompt: { fontSize: 14, color: '#6B7280' },
+  registerLink: { fontSize: 14, fontWeight: '700', color: GREEN },
+});
